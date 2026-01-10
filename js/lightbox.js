@@ -4,11 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-    const lightboxTriggers = document.querySelectorAll('.lightbox-trigger');
-    
-    if (lightboxTriggers.length === 0) return;
-
-    // Create lightbox overlay
+    // Create lightbox overlay FIRST (before any returns)
     const overlay = document.createElement('div');
     overlay.className = 'lightbox-overlay';
     overlay.innerHTML = `
@@ -42,20 +38,90 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentImageIndex = 0;
     let galleryImages = [];
 
-    // Initialize gallery images array
-    function initializeGallery() {
-        galleryImages = Array.from(lightboxTriggers).map(trigger => {
-            const img = trigger.querySelector('img');
-            const itemInfo = trigger.closest('.gallery-item').querySelector('.gallery-item-info');
+    // Look for WordPress gallery images (no links by default) and custom lightbox triggers
+    const wpGalleryImages = document.querySelectorAll('.wp-block-gallery img');
+    const customTriggers = document.querySelectorAll('.lightbox-trigger');
+    
+    // If we have WordPress gallery images but no links, make them clickable!
+    if (wpGalleryImages.length > 0) {
+        wpGalleryImages.forEach(function(img, index) {
+            // Make image clickable
+            img.style.cursor = 'pointer';
+            img.addEventListener('click', function() {
+                initializeWordPressGallery();
+                openLightbox(index);
+            });
+        });
+    }
+    
+    // Also handle custom lightbox triggers if they exist
+    const allTriggers = document.querySelectorAll('.lightbox-trigger');
+    allTriggers.forEach((trigger, index) => {
+        trigger.addEventListener('click', function(e) {
+            e.preventDefault();
+            initializeCustomGallery();
+            openLightbox(index);
+        });
+    });
+    
+    if (wpGalleryImages.length === 0 && allTriggers.length === 0) {
+        return;
+    }
+
+    // Initialize gallery images array for WordPress galleries
+    function initializeWordPressGallery() {
+        const wpImages = document.querySelectorAll('.wp-block-gallery img');
+        galleryImages = Array.from(wpImages).map(img => {
+            // Get full-size image URL from srcset or current src
+            const fullSizeUrl = getFullSizeImageUrl(img);
             
             return {
-                src: trigger.href,
+                src: fullSizeUrl,
                 thumb: img.src,
-                title: itemInfo ? itemInfo.querySelector('.image-title')?.textContent || '' : '',
-                caption: itemInfo ? itemInfo.querySelector('.image-caption')?.textContent || '' : '',
-                alt: img.alt
+                title: img.alt || '',
+                caption: '',
+                alt: img.alt || ''
             };
         });
+    }
+
+    // Initialize gallery images array for custom galleries
+    function initializeCustomGallery() {
+        const lightboxTriggers = document.querySelectorAll('.lightbox-trigger');
+        galleryImages = Array.from(lightboxTriggers).map(trigger => {
+            const img = trigger.querySelector('img');
+            
+            // Handle custom gallery items
+            let itemInfo = null;
+            if (trigger.closest('.gallery-item')) {
+                itemInfo = trigger.closest('.gallery-item').querySelector('.gallery-item-info');
+            }
+            
+            return {
+                src: trigger.href || trigger.getAttribute('href'),
+                thumb: img.src,
+                title: itemInfo ? itemInfo.querySelector('.image-title')?.textContent || '' : (img.alt || img.title || ''),
+                caption: itemInfo ? itemInfo.querySelector('.image-caption')?.textContent || '' : '',
+                alt: img.alt || ''
+            };
+        });
+    }
+
+    // Get full-size image URL from WordPress image
+    function getFullSizeImageUrl(img) {
+        // Try to get full size from srcset
+        const srcset = img.getAttribute('srcset');
+        if (srcset) {
+            const srcsetArray = srcset.split(',');
+            // Get the largest image (last in srcset usually)
+            const lastSrc = srcsetArray[srcsetArray.length - 1].trim();
+            const fullUrl = lastSrc.split(' ')[0];
+            return fullUrl;
+        }
+        
+        // Fallback: try to construct full-size URL by removing size suffix
+        let fullUrl = img.src.replace(/-\d+x\d+(\.[^.]+)$/, '$1');
+        return fullUrl;
     }
 
     // Open lightbox
@@ -117,14 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
         showImage(currentImageIndex);
     }
 
-    // Event listeners
-    lightboxTriggers.forEach((trigger, index) => {
-        trigger.addEventListener('click', function(e) {
-            e.preventDefault();
-            initializeGallery();
-            openLightbox(index);
-        });
-    });
+
 
     lightboxClose.addEventListener('click', closeLightbox);
     lightboxPrev.addEventListener('click', showPreviousImage);

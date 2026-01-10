@@ -1,6 +1,7 @@
 <?php get_header(); ?>
 
 <main class="main-content">
+
     <div class="container">
         <?php
         if (have_posts()) :

@@ -1,17 +1,22 @@
 <?php
 /*
 Template Name: Contact Page
-Description: Contact page with enhanced contact form
+Description: Contact page with beautiful header styling and enhanced form
 */
 
 get_header(); ?>
 
 <?php get_template_part('template-parts/site', 'header'); ?>
 
-<main class="main-content contact-page">
-    <div class="container">
-        
+<div class="page-header">
+    <div class="page-header-content">
         <h1 class="page-title"><?php the_title(); ?></h1>
+        <p class="page-description">Let's start a conversation and create something amazing together</p>
+    </div>
+</div>
+
+<div class="page-content">
+    <div class="container">
         
         <div class="contact-form-section">
             <div class="contact-info">
@@ -67,6 +72,6 @@ get_header(); ?>
         </div>
         
     </div>
-</main>
+</div>
 
 <?php get_footer(); ?>

@@ -1,35 +1,48 @@
 <?php
 /*
 Template Name: Gallery Page
-Description: Gallery template using Meta Box gallery field (or can be adapted for other field plugins)
+Description: Gallery template with beautiful header styling
 */
 
 get_header(); ?>
 
 <?php get_template_part('template-parts/site', 'header'); ?>
 
-<main class="main-content gallery-page">
-    <div class="container">
-        
+<div class="page-header">
+    <div class="page-header-content">
         <h1 class="page-title"><?php the_title(); ?></h1>
+        <p class="page-description">Discover a curated collection of stunning visual artworks and photography</p>
+    </div>
+</div>
+
+<div class="page-content">
+    <div class="container">
         
         <!-- Gallery Grid -->
         <?php 
-        // Check if Meta Box plugin is active and has gallery field
-        if (function_exists('rwmb_meta')) {
-            $gallery_images = rwmb_meta('gallery_images');
-        } 
-        // Fallback to WordPress native gallery if no Meta Box
-        elseif (has_shortcode(get_post()->post_content, 'gallery')) {
-            // WordPress native gallery handling
-            $content = get_the_content();
-            echo apply_filters('the_content', $content);
+        $wordpress_gallery_displayed = false;
+        
+        // First check for WordPress Gallery content (prioritize what we actually have)
+        if (strpos(get_post()->post_content, 'wp:gallery') !== false || has_shortcode(get_post()->post_content, 'gallery')) {
+            // WordPress native gallery handling - let WordPress render the content
+            echo '<div class="wordpress-native-gallery">';
+            the_content();
+            echo '</div>';
+            
+            $wordpress_gallery_displayed = true;
             $gallery_images = false; // Prevent further processing
         }
+        // Check if Meta Box plugin is active and has gallery field (secondary)
+        elseif (function_exists('rwmb_meta')) {
+            $gallery_images = rwmb_meta('gallery_images');
+        } 
         // Manual fallback for testing
         else {
             $gallery_images = false;
         }
+        
+        // Only show Meta Box gallery or fallback message if WordPress gallery wasn't shown
+        if (!$wordpress_gallery_displayed) :
         
         if ($gallery_images && !empty($gallery_images)) : ?>
             <section class="gallery-section">
@@ -76,9 +89,11 @@ get_header(); ?>
                     <p><a href="<?php echo get_edit_post_link(); ?>" class="btn btn-primary">Edit This Page</a></p>
                 <?php endif; ?>
             </div>
-        <?php endif; ?>
+        <?php endif; 
+        
+        endif; // End of !$wordpress_gallery_displayed check ?>
         
     </div>
-</main>
+</div>
 
 <?php get_footer(); ?>
